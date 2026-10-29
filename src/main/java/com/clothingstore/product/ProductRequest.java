@@ -15,5 +15,4 @@ public record ProductRequest(
         @NotNull @DecimalMin("0.00") BigDecimal price,
         @NotNull @DecimalMin("0.00") @DecimalMax("100.00") BigDecimal discount,
         @NotBlank @Size(max = 255) String purpose,
-        String isFeatured,
-        @Min(0) int productNumber) { }
+        String isFeatured) { }

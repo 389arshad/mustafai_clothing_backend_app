@@ -80,8 +80,19 @@ public class ClothingProductService {
     public ClothingProduct create(ClothingCategory category, ProductRequest request, MultipartFile image) {
         ClothingProduct product = newProduct(category);
         apply(product, request);
-        product.setImageLink(storageService.upload(category, image));
-        return save(category, product);
+        product.setProductNumber(nextProductNumber(category));
+        String uploadedImageLink = storageService.upload(category, image);
+        product.setImageLink(uploadedImageLink);
+        try {
+            return save(category, product);
+        } catch (RuntimeException saveFailure) {
+            try {
+                storageService.delete(uploadedImageLink);
+            } catch (RuntimeException cleanupFailure) {
+                saveFailure.addSuppressed(cleanupFailure);
+            }
+            throw saveFailure;
+        }
     }
 
     @Transactional
@@ -129,6 +140,20 @@ public class ClothingProductService {
     }
 
     private ProductNotFoundException notFound() { return new ProductNotFoundException("Product not found"); }
+
+    private int nextProductNumber(ClothingCategory category) {
+        int current = switch (category) {
+            case SAREES -> sarees.findTopByOrderByProductNumberDesc().map(ClothingProduct::getProductNumber).orElse(0);
+            case SUITS -> suits.findTopByOrderByProductNumberDesc().map(ClothingProduct::getProductNumber).orElse(0);
+            case SUIT_PIECES -> suitPieces.findTopByOrderByProductNumberDesc().map(ClothingProduct::getProductNumber).orElse(0);
+            case PANTIES -> panties.findTopByOrderByProductNumberDesc().map(ClothingProduct::getProductNumber).orElse(0);
+            case BRAS -> bras.findTopByOrderByProductNumberDesc().map(ClothingProduct::getProductNumber).orElse(0);
+            case DUPATTAS -> dupattas.findTopByOrderByProductNumberDesc().map(ClothingProduct::getProductNumber).orElse(0);
+        };
+        if (current == Integer.MAX_VALUE) throw new IllegalStateException("No product numbers available");
+        return current + 1;
+    }
+
 
     private void initializeAvailableColors(Iterable<? extends ClothingProduct> products) {
         for (ClothingProduct product : products) {
@@ -185,6 +210,5 @@ public class ClothingProductService {
         if (request.isFeatured() != null && !request.isFeatured().isBlank()) {
             product.setFeatured(Boolean.parseBoolean(request.isFeatured()));
         }
-        product.setProductNumber(request.productNumber());
     }
 }
