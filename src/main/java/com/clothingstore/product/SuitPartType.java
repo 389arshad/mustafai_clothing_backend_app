@@ -3,7 +3,7 @@ package com.clothingstore.product;
 import java.util.Arrays;
 
 public enum SuitPartType {
-    SALWAR("salwar"), PAYZAMA("payzama"), DUPATTA("dupatta");
+    KURTI("kurti"), SALWAR("salwar"), DUPATTA("dupatta");
 
     private final String path;
 
